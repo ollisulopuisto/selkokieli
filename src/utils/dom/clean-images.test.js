@@ -42,6 +42,27 @@ describe('cleanImages($)', () => {
     );
   });
 
+  it('removes the sizes attribute so images keep their aspect ratio', () => {
+    // WordPress emits sizes="auto, ..." together with a width attribute.
+    // Once height is removed, Chrome lays such an image out with the wrong
+    // height (stretched vertically) even with height:auto.
+    const $ = cheerio.load(`
+      <div>
+        <img src="/a.jpg" width="1668" height="2560" sizes="auto, (max-width: 1668px) 100vw, 1668px" srcset="/a.jpg 1668w" />
+      </div>
+    `);
+
+    const result = cleanImages($('*').first(), $);
+    assertClean(
+      result.html(),
+      `
+      <div>
+        <img src="/a.jpg" width="1668" srcset="/a.jpg 1668w">
+      </div>
+    `
+    );
+  });
+
   it('removes spacer/transparent images', () => {
     const $ = cheerio.load(`
       <div>
