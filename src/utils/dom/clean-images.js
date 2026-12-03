@@ -19,6 +19,15 @@ function cleanForHeight($img, $) {
   return $;
 }
 
+// sizes="auto, ..." (WordPress) plus a width attribute and no height makes
+// Chrome lay the image out with the wrong height, stretching it vertically.
+// The reader sets its own max-width, so the hint is not needed.
+function removeSizes($img, $) {
+  $img.removeAttr('sizes');
+
+  return $;
+}
+
 // Cleans out images where the source string matches transparent/spacer/etc
 // TODO This seems very aggressive - AP
 function removeSpacers($img, $) {
@@ -34,6 +43,7 @@ export default function cleanImages($article, $) {
     const $img = $(img);
 
     cleanForHeight($img, $);
+    removeSizes($img, $);
     removeSpacers($img, $);
   });
 
