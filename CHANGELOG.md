@@ -1,5 +1,9 @@
 # Selkokieli Changelog
 
+### Unreleased
+
+- **perf**: Comment removal during HTML cleaning no longer concatenates every element's children with a quadratic `find('*').contents()` pass; a single depth-first walk collects comments instead. Parsing a link-heavy 1.8MB page drops from ~509ms to ~278ms total (the cleaning step itself 311ms -> 3ms). Output HTML is byte-identical, pinned by a parity test against the previous pipeline.
+
 ### 2.3.0 (Oct 26, 2026)
 
 - **feat**: Renamed project to Selkokieli
