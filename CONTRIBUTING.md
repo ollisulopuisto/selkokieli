@@ -97,22 +97,22 @@ yarn build:web
 
 ### Testing
 
-Postlight Parser is a test-driven application; each component has its own test file. Tests are run for both node and web builds. Our testing frameworks are:
-
-- `Jest` for the node build
-- `Karma` for the web build
-
-For new code to be accepted, all tests must pass in both environments. To run the required tests for local development, execute the following commands:
+Jest runs the unit tests in Node. The packaged web and ESM builds also have an
+offline parser smoke test in headless Chrome. Set `CHROME_BIN` if Chrome is not
+available as `google-chrome`.
 
 ```bash
-# Run the full test suite once, for both node and the browser
+# Run the Node unit tests and the browser bundle smoke test
 yarn test
 
-# Run the tests for node build only
+# Run the Node tests only
 yarn test:node
 
-# Run the tests for web build only
+# Build and smoke-test the web bundle in Chrome
 yarn test:web
+
+# Build and smoke-test the ESM bundle in Chrome
+yarn build:esm:ci
 
 # Run the tests in node, then re-run tests on file changes.
 # If an optional <test_file> string is passed, only tests
