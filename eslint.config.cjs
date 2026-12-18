@@ -479,6 +479,7 @@ const rules = {
         'rollup.config*js',
         'eslint.config.cjs',
         'vitest.config.mjs',
+        'scripts/remark.mjs',
       ],
     },
   ],
@@ -533,7 +534,7 @@ module.exports = [
         node: {
           extensions: ['.js', '.json'],
         },
-        'babel-module': {},
+        [require.resolve('./scripts/source-aliases')]: {},
       },
       'import/extensions': ['.js', '.cjs', '.mjs'],
       'import/core-modules': [],
