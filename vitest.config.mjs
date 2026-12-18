@@ -3,15 +3,20 @@ import { defineConfig } from 'vitest/config';
 
 const require = createRequire(import.meta.url);
 const { transformAsync } = require('@babel/core');
+let projectPrefix;
 
 export default defineConfig({
   plugins: [
     {
       name: 'selkokieli-test-babel',
       enforce: 'pre',
+      configResolved({ root }) {
+        // Vite normalizes its root and module IDs to the same slash format.
+        projectPrefix = root.endsWith('/') ? root : `${root}/`;
+      },
       async transform(code, id) {
         if (
-          !id.startsWith(`${process.cwd()}/`) ||
+          !id.startsWith(projectPrefix) ||
           id.includes('/node_modules/') ||
           !id.endsWith('.js')
         )
