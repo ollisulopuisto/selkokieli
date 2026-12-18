@@ -107,7 +107,7 @@ describe('NewrepublicComExtractor', () => {
     });
   });
 
-  describe('minutes', async () => {
+  describe('minutes', () => {
     let result;
     let url;
     beforeAll(async () => {

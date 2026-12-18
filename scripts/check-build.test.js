@@ -7,7 +7,8 @@ describe('Offline built parser', () => {
   it('extracts a supplied article without fetching a live page', async () => {
     const parser = require('../dist/mercury');
     const result = await parser.parse('https://example.com/security-smoke', {
-      html: '<html><head><title>Offline security smoke</title></head><body><article><h1>Offline security smoke</h1><p>A useful paragraph of local article content for parser verification without a network request.</p><p>Another full sentence keeps this fixture meaningful for extraction and selector checks.</p></article></body></html>',
+      html:
+        '<html><head><title>Offline security smoke</title></head><body><article><h1>Offline security smoke</h1><p>A useful paragraph of local article content for parser verification without a network request.</p><p>Another full sentence keeps this fixture meaningful for extraction and selector checks.</p></article></body></html>',
     });
     assert.equal(result.title, 'Offline security smoke');
     assert(result.content.includes('A useful paragraph'));
@@ -61,19 +62,11 @@ if (
         url: proxyUrl + article.url,
       }));
     }
-    urls.map(article =>
-      it(`gets this title right ${article.title}`, done => {
-        Merc.parse(article.url)
-          .then(result => {
-            assert.equal(article.title, result.title);
-            done();
-          })
-          .catch(e => {
-            console.log(e.name, e.message); // eslint-disable-line no-console
-            assert.equal(true, false);
-            done();
-          });
-      }, 15000)
-    );
+    urls.forEach(article => {
+      it(`gets this title right ${article.title}`, async () => {
+        const result = await Merc.parse(article.url);
+        assert.equal(article.title, result.title);
+      }, 15000);
+    });
   });
 }

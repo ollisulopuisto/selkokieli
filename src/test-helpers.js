@@ -46,7 +46,7 @@ export function record(name, options = {}) {
       }
     },
 
-    after: done => {
+    after: () => {
       if (!has_fixtures && !cheerio.browser) {
         has_fixtures = nock.recorder.play();
         // eslint-disable-next-line no-console
@@ -56,9 +56,7 @@ export function record(name, options = {}) {
           the fs import at top of file.`
         );
         // const text = `const nock = require('nock');\n${has_fixtures.join('\n')}`;
-        // fs.writeFile(fp, text, done);
-      } else {
-        done();
+        // fs.writeFileSync(fp, text);
       }
     },
   };
