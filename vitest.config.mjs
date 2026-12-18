@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 const require = createRequire(import.meta.url);
 const { transformAsync } = require('@babel/core');
+
 let projectPrefix;
 
 export default defineConfig({
@@ -20,7 +21,7 @@ export default defineConfig({
           id.includes('/node_modules/') ||
           !id.endsWith('.js')
         )
-          return;
+          return null;
         const transpiled = await transformAsync(code, {
           filename: id,
           sourceMaps: true,
