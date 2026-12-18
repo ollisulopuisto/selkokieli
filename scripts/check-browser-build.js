@@ -9,6 +9,21 @@ const run = promisify(execFile);
 const fixture =
   '<!doctype html><title>Offline parser smoke</title><article><h1>Offline parser smoke</h1><p>A useful paragraph of local article content for browser bundle verification without a network request.</p><p>Another full sentence keeps this fixture meaningful for extraction and selector checks.</p></article>';
 
+// Preserve the portrait cover from #48 and vary the aspect ratio and width.
+const covers = [
+  { name: 'portrait', width: 1280, height: 1963, attributeHeight: 2560 },
+  { name: 'landscape', width: 1280, height: 853 },
+  { name: 'square', width: 1280, height: 1280 },
+];
+const coverTag = ({ name, height, attributeHeight }) =>
+  `<img alt="${name}" src="/${name}.svg" width="1668" height="${
+    attributeHeight || Math.round((height * 1668) / 1280)
+  }" sizes="auto, (max-width: 1668px) 100vw, 1668px" srcset="/${name}.svg 1280w">`;
+const readerFixture = fixture.replace(
+  '</article>',
+  `${covers.map(coverTag).join('')}</article>`
+);
+
 async function check(kind) {
   if (!['web', 'esm'].includes(kind)) throw new Error('Expected web or esm');
   const bundle = fs.readFileSync(
@@ -22,13 +37,33 @@ async function check(kind) {
     (async () => {
       try {
         if (!parser.browser) throw new Error('not the browser build');
-        const result = await parser.parse('https://example.com/smoke', {
-          html: ${JSON.stringify(fixture)}, fetchAllPages: false,
+        const result = await parser.parse(location.origin + '/smoke', {
+          html: ${JSON.stringify(readerFixture)}, fetchAllPages: false,
         });
         if (result.title !== 'Offline parser smoke' ||
             !result.content.includes('A useful paragraph') ||
             !result.content.includes('Another full sentence')) {
           throw new Error('unexpected parser result');
+        }
+        const reader = document.createElement('div');
+        reader.className = 'selkokieli-content';
+        reader.innerHTML = result.content;
+        document.body.append(reader);
+        const images = [...reader.querySelectorAll('img')];
+        if (images.length !== ${covers.length}) {
+          throw new Error('wrong number of reader images: ' + images.length);
+        }
+        await Promise.all(images.map(image => image.decode()));
+        for (const width of [654, 324]) {
+          reader.style.width = width + 'px';
+          for (const image of images) {
+            const box = image.getBoundingClientRect();
+            const expected = box.width * image.naturalHeight / image.naturalWidth;
+            if (Math.abs(box.width - width) > 1 || Math.abs(box.height - expected) > 2) {
+              throw new Error(image.alt + ' image at ' + width + 'px: got ' +
+                box.width + 'x' + box.height + ', expected height ' + expected.toFixed(1));
+            }
+          }
         }
         document.body.dataset.result = 'pass';
       } catch (error) {
@@ -39,11 +74,22 @@ async function check(kind) {
   const extraScript =
     kind === 'web' ? '<script src="/bundle.js" defer></script>' : '';
   const smokeType = kind === 'esm' ? 'type="module"' : 'defer';
-  const html = `<!doctype html><title>Browser parser smoke</title>${extraScript}<script ${smokeType} src="/smoke.js"></script><body data-result="pending"></body>`;
+  const html = `<!doctype html><title>Browser parser smoke</title><link rel="stylesheet" href="/reader.css">${extraScript}<script ${smokeType} src="/smoke.js"></script><body data-result="pending"></body>`;
   const routes = new Map([
     ['/', ['text/html; charset=utf-8', html]],
     ['/bundle.js', ['text/javascript; charset=utf-8', bundle]],
     ['/smoke.js', ['text/javascript; charset=utf-8', smoke]],
+    [
+      '/reader.css',
+      ['text/css; charset=utf-8', fs.readFileSync(path.join(__dirname, '..', 'extension', 'reader.css'))],
+    ],
+    ...covers.map(({ name, width, height }) => [
+      `/${name}.svg`,
+      [
+        'image/svg+xml',
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="navy"/></svg>`,
+      ],
+    ]),
   ]);
   const server = http.createServer((req, res) => {
     const route = routes.get(req.url);
@@ -53,7 +99,7 @@ async function check(kind) {
     }
     res.writeHead(200, {
       'Content-Type': route[0],
-      'Content-Security-Policy': "default-src 'none'; script-src 'self'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'",
     });
     res.end(route[1]);
   });
