@@ -1,22 +1,9 @@
 {
-  "presets": ["@babel/preset-env"],
+  "presets": [
+    "@babel/preset-env"
+  ],
   "plugins": [
-    [
-      "module-resolver",
-      {
-        "root": ["./src"],
-        "alias": {
-          "./utils": "utils",
-          "./cleaners": "cleaners",
-          "./resource": "resource",
-          "./extractors": "extractors",
-          "./test-helpers.js": "test-helpers",
-          "./mercury.js": "mercury",
-          "^cheerio$": "./src/shims/cheerio-node"
-        },
-        "cwd": "babelrc"
-      }
-    ]
+    "./scripts/source-aliases.js"
   ],
   "env": {
     "development": {

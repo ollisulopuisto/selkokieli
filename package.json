@@ -32,7 +32,7 @@
   },
   "scripts": {
     "lint": "eslint . --fix",
-    "lint:ci": "remark . && eslint .",
+    "lint:ci": "yarn remark . && eslint .",
     "lint-fix-quiet": "eslint --fix --quiet",
     "build": "yarn lint && rollup -c && yarn test:build",
     "build:ci": "rollup -c && yarn test:build",
@@ -51,7 +51,8 @@
     "test:build:web": "node ./scripts/check-browser-build.js web",
     "test:build:esm": "node ./scripts/check-browser-build.js esm",
     "watch:test": "vitest watch",
-    "generate-parser": "node ./dist/generate-custom-parser.js"
+    "generate-parser": "node ./dist/generate-custom-parser.js",
+    "remark": "node scripts/remark.mjs"
   },
   "engines": {
     "node": ">=16"
@@ -66,29 +67,28 @@
     "@rollup/plugin-commonjs": "29.1.2",
     "@rollup/plugin-node-resolve": "16.1.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "babel-plugin-module-alias": "^1.6.0",
-    "babel-plugin-module-resolver": "^3.1.2",
     "babelrc-rollup": "^3.0.0",
     "changelog-maker": "^2.3.0",
     "eslint": "^10.17.0",
-    "eslint-import-resolver-babel-module": "^2.2.1",
     "eslint-plugin-import-x": "^4.20.3",
     "globals": "16.5.0",
     "husky": "^3.0.0",
     "inquirer": "^7.0.0",
     "lint-staged": "^10.5.4",
+    "markdown-extensions": "^2.0.0",
     "nock": "^13.5.6",
     "ora": "^4.0.0",
     "prettier": "^1.15.3",
-    "remark-cli": "^7.0.0",
-    "remark-lint": "^6.0.4",
-    "remark-preset-lint-recommended": "^3.0.2",
+    "remark": "^15.0.1",
+    "remark-lint": "^10.0.1",
+    "remark-preset-lint-recommended": "^7.0.1",
     "rollup": "^2.80.0",
     "rollup-plugin-babel": "^4.0.1",
     "rollup-plugin-commonjs": "^9.2.0",
     "rollup-plugin-node-globals": "^1.4.0",
     "rollup-plugin-terser": "^6.1.0",
     "rollup-plugin-uglify": "^6.0.1",
+    "unified-args": "^12.0.0",
     "url": "0.11.4",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
@@ -138,7 +138,7 @@
       "prettier --write"
     ],
     "*.{json,css,md}": [
-      "remark .",
+      "yarn remark .",
       "prettier --write"
     ]
   },
