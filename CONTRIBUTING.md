@@ -97,7 +97,7 @@ yarn build:web
 
 ### Testing
 
-Jest runs the unit tests in Node. The packaged web and ESM builds also have an
+Vitest runs the unit tests in Node. The packaged web and ESM builds also have an
 offline parser smoke test in headless Chrome. Set `CHROME_BIN` if Chrome is not
 available as `google-chrome`.
 
@@ -143,9 +143,8 @@ preset. This helps keep our Markdown tidy and consistent.
 
 ### Node.js Version Requirements
 
-Postlight Parser is built against Node `>= v12.8.1`. Since this is the
-version we run in our CI environments, we recommend you use it when working on
-the codebase.
+Use Node 22.13 or newer in the 22.x line for development (`nvm use`).
+The published parser runtime requirement in `package.json` is unchanged.
 
 If you use [nvm](https://github.com/creationix/nvm) to manage Node.js versions
 and zsh (like [Oh-My-ZSH](https://github.com/robbyrussell/oh-my-zsh)), you can
