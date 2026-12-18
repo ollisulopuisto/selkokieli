@@ -23,7 +23,7 @@ function atLeast(version, [major, minor, patch]) {
 it('keeps the remaining glob toolchain on patched releases without overrides', () => {
   const lockfile = read('yarn.lock');
   const manifest = JSON.parse(read('package.json'));
-  [['glob', [14, 0, 6]], ['minimatch', [11, 0, 8]]].forEach(
+  [['glob', [14, 0, 6]], ['minimatch', [11, 0, 10]]].forEach(
     ([name, minimum]) => {
       lockedVersions(lockfile, name).forEach(match => {
         assert(match);
