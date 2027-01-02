@@ -7,7 +7,8 @@ import {
 
 import { CLEAN_CONDITIONALLY_TAGS, KEEP_CLASS } from './constants';
 import { normalizeSpaces } from '../text';
-import { linkDensity } from './index';
+import { textLength } from './link-density';
+import subtreeStats from './subtree-stats';
 
 function removeUnlessContent($node, $, weight) {
   // Explicitly save entry-content-asset tags, which are
@@ -18,29 +19,33 @@ function removeUnlessContent($node, $, weight) {
     return;
   }
 
-  const content = normalizeSpaces($node.text());
+  const stats = subtreeStats($node.get(0));
+  const content = normalizeSpaces(stats.text);
 
   if (scoreCommas(content) < 10) {
-    const pCount = $('p', $node).length;
-    const inputCount = $('input', $node).length;
-
     // Looks like a form, too many inputs.
-    if (inputCount > pCount / 3) {
+    if (stats.inputs > stats.paragraphs / 3) {
       $node.remove();
       return;
     }
 
     const contentLength = content.length;
-    const imgCount = $('img', $node).length;
 
     // Content is too short, and there are no images, so
     // this is probably junk content.
-    if (contentLength < 25 && imgCount === 0) {
+    if (contentLength < 25 && stats.images === 0) {
       $node.remove();
       return;
     }
 
-    const density = linkDensity($node);
+    const totalTextLength = textLength(stats.text);
+    const linkLength = textLength($node.find('a').text());
+    let density = 0;
+    if (totalTextLength > 0) {
+      density = linkLength / totalTextLength;
+    } else if (linkLength > 0) {
+      density = 1;
+    }
 
     // Too high of link density, is probably a menu or
     // something similar.
@@ -72,10 +77,8 @@ function removeUnlessContent($node, $, weight) {
       return;
     }
 
-    const scriptCount = $('script', $node).length;
-
     // Too many script tags, not enough content.
-    if (scriptCount > 0 && contentLength < 150) {
+    if (stats.scripts > 0 && contentLength < 150) {
       $node.remove();
     }
   }

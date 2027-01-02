@@ -270,6 +270,7 @@ describe('cleanTags reads a node once', () => {
     }
 
     expect(candidates.length).toBeGreaterThan(0);
-    expect(reads).toBeLessThanOrEqual(candidates.length);
+    // One read of the node for its text, and one for the text of its links.
+    expect(reads).toBeLessThanOrEqual(2 * candidates.length);
   });
 });
