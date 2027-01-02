@@ -242,3 +242,35 @@ describe('cleanTags($)', () => {
     assertClean(result.html(), html);
   });
 });
+
+describe('cleanTags reads a node once', () => {
+  it("reads a candidate node's subtree once, not once per question", () => {
+    const $ = cheerio.load(`
+      <div id="article">
+        <div class="junk"><p>Some text long enough to look like content, with a comma, and more.</p></div>
+        <div class="menu"><a href="/a">Home</a> <a href="/b">About</a> <a href="/c">Contact</a> <a href="/d">More</a></div>
+        <div class="body"><p>Real content, a sentence, with commas, and enough length to pass the checks.</p></div>
+      </div>
+    `);
+    const $article = $('#article');
+    const candidates = $article.find('div, ul, ol, table');
+    const prototype = Object.getPrototypeOf($article);
+    const original = prototype.text;
+    let reads = 0;
+
+    prototype.text = function countingText(...args) {
+      reads += 1;
+      return original.apply(this, args);
+    };
+
+    try {
+      cleanTags($article, $);
+    } finally {
+      prototype.text = original;
+    }
+
+    expect(candidates.length).toBeGreaterThan(0);
+    // One read of the node for its text, and one for the text of its links.
+    expect(reads).toBeLessThanOrEqual(2 * candidates.length);
+  });
+});

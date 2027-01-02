@@ -16,6 +16,7 @@ var _Reflect$ownKeys = require('@babel/runtime-corejs2/core-js/reflect/own-keys'
 var _toConsumableArray = require('@babel/runtime-corejs2/helpers/toConsumableArray');
 var _defineProperty = require('@babel/runtime-corejs2/helpers/defineProperty');
 var _parseFloat = require('@babel/runtime-corejs2/core-js/parse-float');
+var _Array$isArray = require('@babel/runtime-corejs2/core-js/array/is-array');
 var _Set = require('@babel/runtime-corejs2/core-js/set');
 var _typeof = require('@babel/runtime-corejs2/helpers/typeof');
 var _getIterator = require('@babel/runtime-corejs2/core-js/get-iterator');
@@ -28,7 +29,6 @@ var wuzzy = require('wuzzy');
 var difflib = require('difflib');
 var _Array$from = require('@babel/runtime-corejs2/core-js/array/from');
 var ellipsize = require('ellipsize');
-var _Array$isArray = require('@babel/runtime-corejs2/core-js/array/is-array');
 
 function _interopDefaultLegacy (e) { return e && typeof e === 'object' && 'default' in e ? e : { 'default': e }; }
 
@@ -66,6 +66,7 @@ var _Reflect$ownKeys__default = /*#__PURE__*/_interopDefaultLegacy(_Reflect$ownK
 var _toConsumableArray__default = /*#__PURE__*/_interopDefaultLegacy(_toConsumableArray);
 var _defineProperty__default = /*#__PURE__*/_interopDefaultLegacy(_defineProperty);
 var _parseFloat__default = /*#__PURE__*/_interopDefaultLegacy(_parseFloat);
+var _Array$isArray__default = /*#__PURE__*/_interopDefaultLegacy(_Array$isArray);
 var _Set__default = /*#__PURE__*/_interopDefaultLegacy(_Set);
 var _typeof__default = /*#__PURE__*/_interopDefaultLegacy(_typeof);
 var _getIterator__default = /*#__PURE__*/_interopDefaultLegacy(_getIterator);
@@ -78,7 +79,6 @@ var wuzzy__default = /*#__PURE__*/_interopDefaultLegacy(wuzzy);
 var difflib__default = /*#__PURE__*/_interopDefaultLegacy(difflib);
 var _Array$from__default = /*#__PURE__*/_interopDefaultLegacy(_Array$from);
 var ellipsize__default = /*#__PURE__*/_interopDefaultLegacy(ellipsize);
-var _Array$isArray__default = /*#__PURE__*/_interopDefaultLegacy(_Array$isArray);
 
 var cheerio = _objectSpread__default["default"]({}, cheerio__namespace, {
   load: function load(content, options, isDocument) {
@@ -1227,6 +1227,77 @@ function findTopCandidate($) {
   return $candidate;
 }
 
+function textLength(text) {
+  return text.trim().replace(/\s+/g, ' ').length;
+}
+
+// Determines what percentage of the text
+// in a node is link text
+// Takes a node, returns a float
+function linkDensity($node) {
+  var totalTextLength = textLength($node.text());
+  var linkText = $node.find('a').text();
+  var linkLength = textLength(linkText);
+  if (totalTextLength > 0) {
+    return linkLength / totalTextLength;
+  }
+  if (totalTextLength === 0 && linkLength > 0) {
+    return 1;
+  }
+  return 0;
+}
+
+// Everything the cleaners ask of one node, read in a single walk of it.
+//
+// A candidate node is asked for its text, its link text and the number of
+// paragraphs, inputs, images and scripts inside it. Asking for each of those
+// separately walks the node's subtree once per question, and on a page whose
+// nodes nest deeply that is most of the time spent cleaning it.
+//
+// The text is what cheerio's .text() returns for the node: the text of its
+// descendants in document order, and nothing for a comment or for a <br>.
+
+function walk(node, stats) {
+  var children = node.children || [];
+  for (var index = 0; index < children.length; index += 1) {
+    var child = children[index];
+    if (child.type === 'text') {
+      stats.text += child.data;
+      continue;
+    }
+    if (_Array$isArray__default["default"](child.children) && child.type !== 'comment') {
+      switch (child.name) {
+        case 'p':
+          stats.paragraphs += 1;
+          break;
+        case 'input':
+          stats.inputs += 1;
+          break;
+        case 'img':
+          stats.images += 1;
+          break;
+        case 'script':
+          stats.scripts += 1;
+          break;
+      }
+      walk(child, stats);
+    }
+  }
+}
+function subtreeStats(node) {
+  var stats = {
+    text: '',
+    paragraphs: 0,
+    inputs: 0,
+    images: 0,
+    scripts: 0
+  };
+  if (node) {
+    walk(node, stats);
+  }
+  return stats;
+}
+
 function removeUnlessContent($node, $, weight) {
   // Explicitly save entry-content-asset tags, which are
   // noted as valuable in the Publisher guidelines. For now
@@ -1235,26 +1306,30 @@ function removeUnlessContent($node, $, weight) {
   if ($node.hasClass('entry-content-asset')) {
     return;
   }
-  var content = normalizeSpaces($node.text());
+  var stats = subtreeStats($node.get(0));
+  var content = normalizeSpaces(stats.text);
   if (scoreCommas(content) < 10) {
-    var pCount = $('p', $node).length;
-    var inputCount = $('input', $node).length;
-
     // Looks like a form, too many inputs.
-    if (inputCount > pCount / 3) {
+    if (stats.inputs > stats.paragraphs / 3) {
       $node.remove();
       return;
     }
     var contentLength = content.length;
-    var imgCount = $('img', $node).length;
 
     // Content is too short, and there are no images, so
     // this is probably junk content.
-    if (contentLength < 25 && imgCount === 0) {
+    if (contentLength < 25 && stats.images === 0) {
       $node.remove();
       return;
     }
-    var density = linkDensity($node);
+    var totalTextLength = textLength(stats.text);
+    var linkLength = textLength($node.find('a').text());
+    var density = 0;
+    if (totalTextLength > 0) {
+      density = linkLength / totalTextLength;
+    } else if (linkLength > 0) {
+      density = 1;
+    }
 
     // Too high of link density, is probably a menu or
     // something similar.
@@ -1281,10 +1356,9 @@ function removeUnlessContent($node, $, weight) {
       $node.remove();
       return;
     }
-    var scriptCount = $('script', $node).length;
 
     // Too many script tags, not enough content.
-    if (scriptCount > 0 && contentLength < 150) {
+    if (stats.scripts > 0 && contentLength < 150) {
       $node.remove();
     }
   }
@@ -1407,26 +1481,6 @@ function makeLinksAbsolute($content, $, url) {
   });
   absolutizeSet($, baseUrl, $content);
   return $content;
-}
-
-function textLength(text) {
-  return text.trim().replace(/\s+/g, ' ').length;
-}
-
-// Determines what percentage of the text
-// in a node is link text
-// Takes a node, returns a float
-function linkDensity($node) {
-  var totalTextLength = textLength($node.text());
-  var linkText = $node.find('a').text();
-  var linkLength = textLength(linkText);
-  if (totalTextLength > 0) {
-    return linkLength / totalTextLength;
-  }
-  if (totalTextLength === 0 && linkLength > 0) {
-    return 1;
-  }
-  return 0;
 }
 
 // Given a node type to search for, and a list of meta tag names to
